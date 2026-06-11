@@ -1,0 +1,43 @@
+# 실험 산출물과 외부 checkpoint/data는 repository에 넣지 않습니다.
+exp0/
+pretest/
+
+# 실행 결과 폴더
+**/runs/
+**/outputs/
+**/mora_output/
+**/mora_outputs/
+**/wandb/
+**/logs/
+
+# checkpoint / tensor / archive 산출물
+*.pt
+*.pth
+*.ckpt
+*.safetensors
+*.npz
+*.npy
+*.pkl
+*.pickle
+*.tar
+*.gz
+*.zip
+
+# Python / cache
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# 환경 / 에디터
+.env
+.venv/
+venv/
+.idea/
+.vscode/
+*.swp
+*.swo
+
+# nested git backup
+V-MoLE/.git_nested_backup/
