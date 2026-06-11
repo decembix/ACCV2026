@@ -79,6 +79,7 @@ def resolve_vtab1k_dtd_root(data_root: str | Path) -> Path:
 def build_dtd_transforms(
     image_size: int = 224,
     mean_std: str = "google",
+    augmentation: str = "on",
 ) -> tuple[transforms.Compose, transforms.Compose]:
     """DTD 학습/평가 transform을 만듭니다."""
     if mean_std == "imagenet":
@@ -90,18 +91,8 @@ def build_dtd_transforms(
     else:
         raise ValueError(f"지원하지 않는 mean_std입니다: {mean_std}")
 
-    train_tf = transforms.Compose(
-        [
-            transforms.RandomResizedCrop(
-                image_size,
-                scale=(0.6, 1.0),
-                interpolation=InterpolationMode.BICUBIC,
-            ),
-            transforms.RandomHorizontalFlip(),
-            transforms.ToTensor(),
-            transforms.Normalize(mean=mean, std=std),
-        ]
-    )
+    if augmentation not in {"on", "off"}:
+        raise ValueError(f"지원하지 않는 augmentation 옵션입니다: {augmentation}")
 
     eval_tf = transforms.Compose(
         [
@@ -111,6 +102,23 @@ def build_dtd_transforms(
             transforms.Normalize(mean=mean, std=std),
         ]
     )
+
+    if augmentation == "off":
+        # structured task에서는 random crop/flip이 위치, 방향, 거리 label을 깨뜨릴 수 있습니다.
+        train_tf = eval_tf
+    else:
+        train_tf = transforms.Compose(
+            [
+                transforms.RandomResizedCrop(
+                    image_size,
+                    scale=(0.6, 1.0),
+                    interpolation=InterpolationMode.BICUBIC,
+                ),
+                transforms.RandomHorizontalFlip(),
+                transforms.ToTensor(),
+                transforms.Normalize(mean=mean, std=std),
+            ]
+        )
 
     return train_tf, eval_tf
 
@@ -254,9 +262,14 @@ def build_dtd_dataloaders(
     mean_std: str = "google",
     train_split: str = "train",
     dataset_protocol: str = "official",
+    augmentation: str = "on",
 ) -> dict:
     """DTD train/val/test dataloader와 class 정보를 반환합니다."""
-    train_tf, eval_tf = build_dtd_transforms(image_size=image_size, mean_std=mean_std)
+    train_tf, eval_tf = build_dtd_transforms(
+        image_size=image_size,
+        mean_std=mean_std,
+        augmentation=augmentation,
+    )
 
     if dataset_protocol == "official":
         train_set = DTDSplitDataset(
@@ -447,9 +460,14 @@ def build_vtab1k_dataloaders(
     num_workers: int = 4,
     mean_std: str = "google",
     train_split: str = "train",
+    augmentation: str = "on",
 ) -> dict:
     """VTAB-1k dataset 하나의 train/val/test dataloader와 class 정보를 반환합니다."""
-    train_tf, eval_tf = build_dtd_transforms(image_size=image_size, mean_std=mean_std)
+    train_tf, eval_tf = build_dtd_transforms(
+        image_size=image_size,
+        mean_std=mean_std,
+        augmentation=augmentation,
+    )
 
     train_set = VTAB1KDataset(
         data_root=data_root,
@@ -486,6 +504,7 @@ def build_vtab1k_dataloaders(
         "num_classes": len(train_set.classes),
         "dataset_name": dataset_name,
         "dataset_root": str(train_set.dataset_root),
+        "augmentation": augmentation,
         "sizes": {
             "train": len(train_set),
             "val": len(val_set),

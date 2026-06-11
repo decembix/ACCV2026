@@ -68,6 +68,13 @@ def parse_args() -> argparse.Namespace:
     )
     parser.add_argument("--train-split", type=str, default="train", choices=["train", "trainval"])
     parser.add_argument("--mean-std", type=str, default="google", choices=["google", "imagenet"])
+    parser.add_argument(
+        "--augmentation",
+        type=str,
+        default="on",
+        choices=["on", "off"],
+        help="train transform augmentation입니다. off이면 Resize+CenterCrop만 사용합니다.",
+    )
 
     parser.add_argument("--vit-size", type=str, default="base", choices=["base", "large"])
     parser.add_argument("--model-name", type=str, default="")
@@ -127,7 +134,8 @@ def _dataset_output_dir(args: argparse.Namespace, dataset_name: str, multi_run: 
     if multi_run:
         return Path(args.output_root).expanduser() / dataset_name
 
-    suffix = f"seed{args.seed}"
+    aug_suffix = "aug_off" if args.augmentation == "off" else "aug_on"
+    suffix = f"{aug_suffix}_seed{args.seed}"
     return Path(f"runs/vtab1k_{dataset_name}_vit_{args.vit_size}_full_{suffix}")
 
 
@@ -203,6 +211,7 @@ def run_one_dataset(
         num_workers=args.num_workers,
         mean_std=args.mean_std,
         train_split=args.train_split,
+        augmentation=args.augmentation,
     )
     save_json(output_dir / "classes.json", data["classes"])
 
@@ -263,6 +272,7 @@ def run_one_dataset(
             "dataset": dataset_name,
             "dataset_protocol": "vtab1k",
             "dataset_root": data["dataset_root"],
+            "augmentation": args.augmentation,
             "model_name": model_name,
             "vit_npz": vit_npz,
             "total_params": total_params,
@@ -393,6 +403,7 @@ def run_one_dataset(
         "epochs": int(args.epochs),
         "batch_size": int(args.batch_size),
         "dataset_sizes": data["sizes"],
+        "augmentation": args.augmentation,
         "total_params": int(total_params),
         "trainable_params": int(trainable_params),
         "trainable_ratio": trainable_ratio,
@@ -434,6 +445,7 @@ def run_one_dataset(
             "num_classes": int(data["num_classes"]),
             "train_split": args.train_split,
             "mean_std": args.mean_std,
+            "augmentation": args.augmentation,
         },
         "model": {
             "vit_size": args.vit_size,
@@ -500,6 +512,7 @@ def run_one_dataset(
         "output_dir": str(output_dir),
         "num_classes": int(data["num_classes"]),
         "dataset_sizes": data["sizes"],
+        "augmentation": args.augmentation,
         "best_val_acc": float(best_val_acc),
         "best_epoch": int(best_epoch),
         "test_acc": float(test_metrics["test_acc"]),
@@ -565,6 +578,7 @@ def main() -> None:
                     "train_size": (summary.get("dataset_sizes") or {}).get("train"),
                     "val_size": (summary.get("dataset_sizes") or {}).get("val"),
                     "test_size": (summary.get("dataset_sizes") or {}).get("test"),
+                    "augmentation": summary.get("augmentation"),
                     "trainable_params": summary.get("trainable_params"),
                     "train_time_sec": (summary.get("time_sec") or {}).get("train"),
                     "test_time_sec": (summary.get("time_sec") or {}).get("test"),

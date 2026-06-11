@@ -160,6 +160,55 @@ python -m train.vtab \
 
 `--skip-existing`은 이미 `test_metrics.json`이 있는 dataset을 건너뜁니다. 전체 실행이 중간에 끊겼을 때 이어서 돌리기 좋습니다.
 
+## Structured Task Augmentation Ablation
+
+기본 train transform은 `RandomResizedCrop + RandomHorizontalFlip`을 사용합니다. 그러나 `dsprites_loc`, `dsprites_ori`, `clevr_dist`처럼 위치, 방향, 거리 cue가 label인 structured task에서는 augmentation이 label 의미를 깨뜨릴 수 있습니다.
+
+이 경우 `--augmentation off`를 사용하면 train transform도 eval transform과 같은 `Resize + CenterCrop`만 사용합니다.
+
+```bash
+conda activate vmoe
+cd /home/xyzysh/work/ACCV/VanilaViT
+
+python -m train.vtab \
+  --datasets dsprites_loc,dsprites_ori,clevr_dist \
+  --data-root /home/xyzysh/work/data/VTAB-1k \
+  --output-root runs/vtab1k_structured_noaug_seed1 \
+  --vit-size base \
+  --epochs 30 \
+  --batch-size 32 \
+  --num-workers 4 \
+  --lr 2e-5 \
+  --head-lr 1e-3 \
+  --weight-decay 0.05 \
+  --label-smoothing 0.1 \
+  --augmentation off \
+  --seed 1 \
+  --amp \
+  --skip-existing
+```
+
+기존 augmentation 설정과 직접 비교하려면 같은 세 dataset을 `--augmentation on`으로 별도 output에 저장합니다.
+
+```bash
+python -m train.vtab \
+  --datasets dsprites_loc,dsprites_ori,clevr_dist \
+  --data-root /home/xyzysh/work/data/VTAB-1k \
+  --output-root runs/vtab1k_structured_aug_on_seed1 \
+  --vit-size base \
+  --epochs 30 \
+  --batch-size 32 \
+  --num-workers 4 \
+  --lr 2e-5 \
+  --head-lr 1e-3 \
+  --weight-decay 0.05 \
+  --label-smoothing 0.1 \
+  --augmentation on \
+  --seed 1 \
+  --amp \
+  --skip-existing
+```
+
 빠르게 코드 경로만 확인하는 smoke run은 다음처럼 실행할 수 있습니다.
 
 ```bash
@@ -182,6 +231,7 @@ python -m train.dtd \
 - `--split-id`
 - `--train-split`
 - `--mean-std`
+- `--augmentation`
 - `--vit-size`
 - `--image-size`
 - `--epochs`

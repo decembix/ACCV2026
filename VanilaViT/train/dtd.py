@@ -34,6 +34,13 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--split-id", type=int, default=1)
     parser.add_argument("--train-split", type=str, default="train", choices=["train", "trainval"])
     parser.add_argument("--mean-std", type=str, default="google", choices=["google", "imagenet"])
+    parser.add_argument(
+        "--augmentation",
+        type=str,
+        default="on",
+        choices=["on", "off"],
+        help="train transform augmentation입니다. off이면 Resize+CenterCrop만 사용합니다.",
+    )
 
     parser.add_argument("--vit-size", type=str, default="base", choices=["base", "large"])
     parser.add_argument("--model-name", type=str, default="")
@@ -225,6 +232,7 @@ def main() -> None:
         mean_std=args.mean_std,
         train_split=args.train_split,
         dataset_protocol=args.dataset_protocol,
+        augmentation=args.augmentation,
     )
     save_json(output_dir / "classes.json", data["classes"])
 
@@ -284,6 +292,7 @@ def main() -> None:
             "total_params": total_params,
             "trainable_params": trainable_params,
             "trainable_ratio": trainable_ratio,
+            "augmentation": args.augmentation,
             "forward_flops_profile": flop_profile,
         },
     )
@@ -407,6 +416,7 @@ def main() -> None:
         "epochs": int(args.epochs),
         "batch_size": int(args.batch_size),
         "dataset_sizes": data["sizes"],
+        "augmentation": args.augmentation,
         "total_params": int(total_params),
         "trainable_params": int(trainable_params),
         "trainable_ratio": trainable_ratio,
@@ -449,6 +459,7 @@ def main() -> None:
             "split_id": int(args.split_id),
             "train_split": args.train_split,
             "mean_std": args.mean_std,
+            "augmentation": args.augmentation,
         },
         "model": {
             "vit_size": args.vit_size,
